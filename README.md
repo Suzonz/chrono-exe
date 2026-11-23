@@ -65,7 +65,7 @@ Everything runs on your own computer, and the database is a single local file. N
 
 **Chrome extension (Manifest V3)**
 - **Controls:** big pixel-art play/pause and stop buttons, in sync with the app.
-- **Badge:** the toolbar icon shows today's active time (`3h4`, `45m`) in a different color for each state.
+- **Badge:** the toolbar icon shows today's active time (`45m`, `1:45`, `12h`) in a different color for each state.
 - **Popup:** today's total, time spent on the current site, and any limit warnings.
 - **Setup:** it finds the local server on its own (it scans common ports through `/api/health`).
 - **One-click server (Windows):** with the native launcher installed, play starts the server in the background and stop shuts it down. Pause keeps it running. No terminal to keep open.

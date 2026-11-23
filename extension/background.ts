@@ -41,13 +41,12 @@ interface HeartbeatResult {
 
 const BADGE_COLORS: Record<TrackingState, string> = { RUNNING: "#0f9d7a", PAUSED: "#c2660a", STOPPED: "#5f5a66" };
 
-/** "45m", "3h", "3h4" (badges fit ~4 characters). */
+/** "45m", "1:45", then "12h" from 10 hours (badges fit about 4 characters). */
 function badgeText(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return hours >= 10 || rest < 6 ? `${hours}h` : `${hours}h${Math.floor(rest / 6)}`;
+  return hours >= 10 ? `${hours}h` : `${hours}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 async function updateBadge(state: TrackingState, todaySeconds: number): Promise<void> {

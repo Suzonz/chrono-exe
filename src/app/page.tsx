@@ -22,6 +22,7 @@ import { useIncludeOutside } from "@/hooks/useIncludeOutside";
 import { DayTimeline } from "@/components/report/DayTimeline";
 import { siteLabel } from "@/lib/glob";
 import { withLiveTime } from "@/lib/liveGroups";
+import { canReachExtension, startThroughExtension } from "@/lib/extensionBridge";
 import { OUTSIDE_CHROME } from "@/lib/scope";
 import { formatClock, formatDuration, todayKey } from "@/lib/time";
 
@@ -81,13 +82,21 @@ function ViewSwitch({ fullDay, onChange }: { fullDay: boolean; onChange: (value:
 
 export default function SessionPage() {
   const live = useDashboard();
-  const { connectionStatus, serverStopped } = useLive();
+  const { connectionStatus, serverStopped, reconnect } = useLive();
   // Server unreachable (or shut down by STOP): only the extension can start it.
   const offline = connectionStatus === "reconnecting";
   const now = useNow(30000);
   const today = todayKey();
   const { includeOutside, setIncludeOutside, scope } = useIncludeOutside();
   const { fullDay, setFullDay } = useFullDay();
+  // Server off: the dashboard can still press play through the extension.
+  const [extensionReachable, setExtensionReachable] = useState(false);
+  useEffect(() => setExtensionReachable(canReachExtension()), []);
+  const wakeServer = async () => {
+    const result = await startThroughExtension();
+    if (!result.ok) throw new Error(result.error);
+    reconnect();
+  };
   // SESSION shows what was recorded since play; the TODAY checkbox widens it to the whole day.
   // Stopped: no session yet, so the window starts now and stays empty until play.
   const sessionStart = live.runStartedAt ?? new Date(now).toISOString();
@@ -106,7 +115,9 @@ export default function SessionPage() {
 
   const status = offline
     ? serverStopped
-      ? "Server off. Press play in the Chrome extension."
+      ? extensionReachable
+        ? "Server off. Press play to start it."
+        : "Server off. Press play in the Chrome extension."
       : "The server is not answering."
     : running
       ? live.extensionOnline
@@ -146,7 +157,12 @@ export default function SessionPage() {
             <span className="text-ui-small text-outline">{offline ? "SERVER OFF" : paused ? "PAUSED" : running ? "WAITING..." : "READY"}</span>
           )}
         </div>
-        <TrackingControls state={live.trackingState} disabled={offline} />
+        <TrackingControls
+          // Server off: the last snapshot is stale, and play goes through the extension.
+          state={offline ? "STOPPED" : live.trackingState}
+          disabled={offline}
+          onStart={offline && extensionReachable ? wakeServer : undefined}
+        />
         <p className="max-w-full truncate font-read text-read-sm text-outline" title={status}>
           {status}
         </p>

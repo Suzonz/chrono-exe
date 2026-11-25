@@ -248,6 +248,15 @@ function ensureAlarm() {
 chrome.idle.setDetectionInterval(IDLE_DETECTION_SECONDS);
 chrome.idle.onStateChanged.addListener((state) => void markIdle(state));
 chrome.runtime.onInstalled.addListener(() => {
+    // The dashboard's play button, when the server is off: only the extension can start it.
+    // Chrome delivers these from local pages only (externally_connectable).
+    chrome.runtime.onMessageExternal.addListener((message, _sender, sendResponse) => {
+        if (message?.type === "chrono:control" && message.action === "start") {
+            void callTracking("start").then(sendResponse);
+            return true;
+        }
+        return false;
+    });
     ensureAlarm();
     void sendHeartbeat();
 });

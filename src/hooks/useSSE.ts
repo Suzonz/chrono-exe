@@ -58,6 +58,11 @@ export function useSSE(): SSEState {
       const payload = JSON.parse((event as MessageEvent<string>).data) as SSEEvent<DashboardState>;
       setDashboardState(payload.data);
       setReceivedAt(Date.now());
+      // Play was pressed before the shutdown happened: the server stays up.
+      if (stoppedRef.current && payload.data.tracking.state !== "STOPPED") {
+        stoppedRef.current = false;
+        setServerStopped(false);
+      }
       setDbUnreachable(false);
       setRevision((value) => value + 1);
     });

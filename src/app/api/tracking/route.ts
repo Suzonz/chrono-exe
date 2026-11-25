@@ -4,7 +4,7 @@ import { handleError, parseBody } from "@/lib/api";
 import { applyTrackingAction } from "@/lib/tracking";
 import { broadcast, snapshotEvent } from "@/lib/sse";
 import { computePulse } from "@/lib/pulse";
-import { isLauncherManaged, scheduleShutdown } from "@/lib/launcher";
+import { cancelShutdown, isLauncherManaged, scheduleShutdown } from "@/lib/launcher";
 import type { DashboardState } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const page = parsed.data.url ? { url: parsed.data.url, title: parsed.data.title ?? "" } : undefined;
+    // Play right after stop, before the server exited: it stays up.
+    if (parsed.data.action === "start") cancelShutdown();
     await applyTrackingAction(parsed.data.action, page);
     const event = await snapshotEvent();
     broadcast(event);

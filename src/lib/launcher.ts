@@ -20,3 +20,11 @@ export function scheduleShutdown(exit: () => void = () => process.exit(0), delay
   store.__chronoShutdown = setTimeout(exit, delayMs);
   return true;
 }
+
+/** Play pressed again before the server exited: keep it running. */
+export function cancelShutdown(): boolean {
+  if (!store.__chronoShutdown) return false;
+  clearTimeout(store.__chronoShutdown);
+  delete store.__chronoShutdown;
+  return true;
+}

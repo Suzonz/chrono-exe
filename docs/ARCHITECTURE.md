@@ -53,7 +53,8 @@ Chrome extensions cannot start programs. [Native messaging](https://developer.ch
 3. Its `allowed_origins` contains only this extension. The ID is stable because `manifest.json` has a fixed public `key`.
 4. When ▶ is pressed and no server answers, the extension calls `sendNativeMessage("com.chrono_exe.launcher", { action: "start" })`.
 5. The host starts `next start -H 127.0.0.1 -p 3005` **detached** and replies at once. The popup then shows `BOOTING...` while it polls `/api/health` (about 1s).
-6. The server runs with `CHRONO_LAUNCHER=1`. With that flag, **■ stop** broadcasts `SERVER_STOPPED` and exits 1.5s later. Pause keeps it running. A server started by hand (`npm run dev`) never stops itself.
+6. The server runs with `CHRONO_LAUNCHER=1`. With that flag, **■ stop** broadcasts `SERVER_STOPPED` and exits 1.5s later. Play during that delay cancels the shutdown. Pause keeps it running. A server started by hand (`npm run dev`) never stops itself.
+7. **Play from an open dashboard while the server is off.** The page cannot start a program either, so it asks the extension: `chrome.runtime.sendMessage(EXTENSION_ID, { type: "chrono:control", action: "start" })` (`src/lib/extensionBridge.ts`). The manifest's `externally_connectable` only lets local pages (`localhost`, `127.0.0.1`) send it, and the extension only accepts "start".
 
 The protocol is one length-prefixed JSON message in and one out. Each call is logged in `launcher/host.log`, and the server output goes to `launcher/server.log`.
 

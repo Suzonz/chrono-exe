@@ -202,8 +202,13 @@ describe("settings routes", () => {
     expect(body.serverStopping).toBe(true);
     const store = globalThis as { __chronoShutdown?: ReturnType<typeof setTimeout> };
     expect(store.__chronoShutdown).toBeDefined();
+    // Play before the server exited keeps it running.
+    await tracking.POST(new Request(`${BASE}/api/tracking`, json("POST", { action: "start" })));
+    expect(store.__chronoShutdown).toBeUndefined();
+    await tracking.POST(new Request(`${BASE}/api/tracking`, json("POST", { action: "stop" })));
     clearTimeout(store.__chronoShutdown);
     delete store.__chronoShutdown;
+    expect(exit).not.toHaveBeenCalled();
     delete process.env.CHRONO_LAUNCHER;
     exit.mockRestore();
   });

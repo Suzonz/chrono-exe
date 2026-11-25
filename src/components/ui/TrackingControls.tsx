@@ -26,7 +26,18 @@ function isEnabled(action: TrackingAction, state: TrackingState): boolean {
 }
 
 /** ▶/❚❚ toggle + ■ — the server pushes the new state to every open view. */
-export function TrackingControls({ state, disabled = false, size = "lg" }: { state: TrackingState; disabled?: boolean; size?: keyof typeof SIZES }) {
+export function TrackingControls({
+  state,
+  disabled = false,
+  size = "lg",
+  onStart
+}: {
+  state: TrackingState;
+  disabled?: boolean;
+  size?: keyof typeof SIZES;
+  /** Replaces the API call for play (server off: the extension starts it). Throws to show an error. */
+  onStart?: () => Promise<void>;
+}) {
   const dims = SIZES[size];
   const [busy, setBusy] = useState<TrackingAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +50,8 @@ export function TrackingControls({ state, disabled = false, size = "lg" }: { sta
     setBusy(action);
     setError(null);
     try {
-      await apiFetch("/api/tracking", { method: "POST", body: JSON.stringify({ action }) });
+      if (action === "start" && onStart) await onStart();
+      else await apiFetch("/api/tracking", { method: "POST", body: JSON.stringify({ action }) });
     } catch (err) {
       setError(toApiError(err).message.toUpperCase());
     } finally {
@@ -58,7 +70,7 @@ export function TrackingControls({ state, disabled = false, size = "lg" }: { sta
               type="button"
               aria-label={label}
               title={label}
-              disabled={disabled || busy !== null || !isEnabled(button.action, state)}
+              disabled={busy !== null || !isEnabled(button.action, state) || (disabled && !(button.action === "start" && onStart))}
               onClick={() => void run(button.action)}
               className={`${arcade} ${dims.box} ${button.colors} ${busy === button.action ? "animate-blink" : ""}`}
             >
